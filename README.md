@@ -30,8 +30,8 @@
 Le mod ajoute un réseau électrique simulé avec tension, courant, puissance, câblage et machines alimentées.
 
 ### Production et stockage
-- **Dynamos Create** basse et moyenne tension : produisent de l’électricité à partir de l’énergie mécanique.
-- **Générateurs à combustible** : fournissent de l’électricité en consommant du carburant lorsqu’ils alimentent effectivement le réseau.
+- **Dynamos Create** 50 V et 200 V : produisent de l’électricité à partir de l’énergie mécanique.
+- **Générateurs à combustible** 50 V et 200 V : fournissent de l’électricité en consommant du carburant lorsqu’ils alimentent effectivement le réseau.
 - **Panneaux solaires** : leur production dépend de la visibilité du ciel et de son obscurcissement.
 - **Batterie** : stocke l’énergie électrique et peut la restituer au réseau.
 
@@ -41,6 +41,14 @@ Le mod ajoute un réseau électrique simulé avec tension, courant, puissance, c
 - **Four électrique** alimenté par le réseau, avec traitement des recettes de cuisson vanilla.
 - **Multimètre** pour mesurer la tension, le courant et la puissance sur les câbles et les machines.
 - Onglet créatif dédié aux blocs et objets du mod.
+
+### Simulation et sécurité
+- Réseau simulé : tension, courant et puissance calculés pour chaque nœud.
+- Échauffement des câbles au-delà de leur courant maximal (20 A, 15 A pour les câbles fins).
+- Claquage de l’isolant au-delà de 130 % de la tension nominale du câble.
+
+### Textures
+- Six niveaux de qualité (16 à 512 px) choisis avec La Papeterie - Qualité, dont des textures Réaliste dessinées en 512 px.
 
 ## 📦 Installation
 
@@ -118,6 +126,7 @@ La Papeterie est une suite de mods développée par **Bready**, en collaboration
 | [La Papeterie - NoCraft](https://github.com/Yahiito/LaPapeterie-NoCraft) | Yahiito | Désactivation des recettes de craft en jeu, par recette ou par mod. |
 | [La Papeterie - PersoManager](https://github.com/Bready214/LaPapeterie-PersoManager) | Bready | Création et personnalisation du personnage (taille, carrure, tête, couleur, nom RP). |
 | [La Papeterie - Qualité](https://github.com/Yahiito/LaPapeterie-Qualite) | Yahiito | Un seul écran pour choisir la qualité des textures de chaque mod, de 16x16 à 512x512. |
+| [La Papeterie - Temps](https://github.com/Yahiito/LaPapeterie-Temps) | Yahiito | Calendrier du monde, heure et saisons. |
 | [La Papeterie - Véhicules](https://github.com/Yahiito/LaPapeterie-Vehicules) | Yahiito | Addon Immersive Vehicles : stations-service, radars, avis de contravention, cartes grises. |
 | [La Papeterie - WorldGuard](https://github.com/Yahiito/LaPapeterie-WorldGuard) | Yahiito | Régions protégées avec flags, membres et règles pour chaque mod installé. |
 
