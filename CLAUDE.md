@@ -8,4 +8,7 @@ Ce dépôt est partagé entre plusieurs personnes (chacune avec son Claude). Pou
 4. Garde le journal court et factuel : une entrée = quelques lignes. Écris en français.
 5. Les messages de commit restent signés par l'auteur du projet (`--author="Yahiito <Yahiito@users.noreply.github.com>"`), les mods restent attribués à Bready.
 
+6. **Version active : `fabric/`** (voir `fabric/README.md`). Le code Forge de la racine n'est plus développé : ne pas y toucher.
+7. Ressources de `fabric/` : modifier `fabric/tools/` puis relancer les scripts, jamais les fichiers produits.
+
 Dis aussi à l'utilisateur de demander la même chose à son Claude pour les autres dépôts de la suite La Papeterie.

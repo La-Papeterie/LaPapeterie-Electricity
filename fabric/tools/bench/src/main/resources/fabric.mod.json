@@ -1,0 +1,1 @@
+{ "schemaVersion": 1, "id": "electricity_bench", "version": "1", "name": "Electricity bench", "description": "Pilote le client de test par fichier. Jamais livré.", "environment": "client", "entrypoints": { "client": ["bench.Bench"] }, "depends": { "fabricloader": ">=0.15", "fabric-api": "*" } }

@@ -14,6 +14,8 @@
 
 ---
 
+> **Version active : Fabric 1.20.1, dans [`fabric/`](fabric/README.md).** Installation 230 V, tableau, interrupteurs, prises, éclairage connecté et appli du téléphone. La version Forge décrite ci-dessous n'est plus développée.
+
 ## Sommaire
 
 - [Fonctionnalités](#-fonctionnalités)
