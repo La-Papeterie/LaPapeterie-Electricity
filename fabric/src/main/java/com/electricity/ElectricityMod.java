@@ -122,7 +122,6 @@ public class ElectricityMod implements ModInitializer {
                 .displayItems((p, out) -> ITEMS.values().forEach(out::accept)).build());
         BlockStressValues.IMPACTS.register(DYNAMO, () -> DynamoBlockEntity.STRESS);
         Net.init();
-        com.electricity.compat.Cinema.init();
         ServerTickEvents.END_WORLD_TICK.register(level -> {
             Grid.of(level).tick();
             LampBlockEntity.tick(level);

@@ -64,7 +64,7 @@ public class LampBlock extends DeviceBlock implements EntityBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState s, net.minecraft.world.entity.LivingEntity by, ItemStack stack) {
-        if (level.isClientSide || !style.strip() || !(level.getBlockEntity(pos) instanceof LampBlockEntity lamp)) return;
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof LampBlockEntity lamp)) return;
         var run = lamp.run();
         if (run.size() > 1) lamp.copy(run.get(1));
         else com.electricity.compat.Cinema.placed(level, lamp);

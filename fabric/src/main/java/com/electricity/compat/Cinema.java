@@ -1,7 +1,6 @@
 package com.electricity.compat;
 
 import com.electricity.ElectricityMod;
-import com.electricity.block.CableBlock;
 import com.electricity.block.DeviceBlock;
 import com.electricity.block.LampBlockEntity;
 import com.electricity.block.LampStyle;
@@ -10,68 +9,41 @@ import com.electricity.grid.Solver;
 import com.electricity.item.Bulb;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * Salles de cinéma de Quality of Life : nos luminaires suivent la régie (séance, pause, générique), en restant alimentés par le réseau.
- * Leur ordinateur les montre dans son logiciel de gestion comme les anciennes lampes de cinéma, que les nôtres remplacent.
+ * Leur ordinateur les montre dans son logiciel de gestion comme ses propres lampes de cinéma.
  */
 public final class Cinema {
     public static final boolean LOADED = FabricLoader.getInstance().isModLoaded("multimedia");
-    /** Anciennes lampes de cinéma et le luminaire qui remplace chacune. */
+    /** Lampes de cinéma de Quality of Life et le luminaire qui peut remplacer chacune. */
     private static final Map<String, LampStyle> OLD = Map.of("cinema_led_step", LampStyle.LED_STEP, "cinema_led_cornice", LampStyle.LED_CORNICE, "cinema_sconce", LampStyle.WALL_CYLINDER, "cinema_downlight", LampStyle.CEILING_SPOT);
 
     private Cinema() {}
 
-    public static void init() {
-        if (!LOADED) return;
-        // Les anciennes lampes ne se fabriquent plus et quittent l'onglet créatif ; celles déjà posées continuent de marcher.
-        ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation("multimedia", "tv")))
-                .register(e -> {
-                    e.getDisplayStacks().removeIf(s -> old(BuiltInRegistries.ITEM.getKey(s.getItem())));
-                    e.getSearchTabStacks().removeIf(s -> old(BuiltInRegistries.ITEM.getKey(s.getItem())));
-                });
-        ServerLifecycleEvents.SERVER_STARTED.register(Cinema::recipes);
-        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, m, ok) -> recipes(server));
-    }
-
     private static boolean old(ResourceLocation id) { return id.getNamespace().equals("multimedia") && OLD.containsKey(id.getPath()); }
-
-    private static void recipes(MinecraftServer server) {
-        var m = server.getRecipeManager();
-        var keep = m.getRecipes().stream().filter(r -> !old(r.getId())).toList();
-        if (keep.size() < m.getRecipes().size()) m.replaceRecipes(new ArrayList<>(keep));
-    }
 
     /** Cet ordinateur gère-t-il une salle ? Vrai aussi si son chunk n'est pas chargé : dans le doute, la lampe garde sa salle. */
     public static boolean exists(Level level, BlockPos pc) { return LOADED && (!level.isLoaded(pc) || Room.of(level.getBlockEntity(pc)) != null); }
 
     public static boolean computer(BlockEntity be) { return LOADED && Room.of(be) != null; }
 
-    /** Ruban de cinéma qu'on vient de poser : il rejoint la salle la plus proche. */
+    /** Lampe qu'on vient de poser : elle rejoint la salle où elle est. Un ruban suffit près de l'ordinateur, une autre lampe doit être devant l'écran. */
     public static void placed(Level level, LampBlockEntity lamp) {
-        BlockPos pc = LOADED ? Room.nearest(level, lamp.getBlockPos()) : null;
+        BlockPos pc = LOADED ? Room.at(level, lamp.getBlockPos(), !lamp.style().strip()) : null;
         if (pc != null) link(level, pc, lamp);
     }
 
@@ -97,55 +69,16 @@ public final class Cinema {
     /** L'ordinateur est retiré : ses lampes redeviennent libres. */
     public static void release(Level level, BlockPos pc) { for (LampBlockEntity l : lamps(level, pc)) if (pc.equals(l.cinema)) l.join(null); }
 
-    /** Bouton « Relier les appareils proches » : les rubans de cinéma, et les lampes de la même pièce fermée (jamais celles des voisins). */
+    /** Bouton « Relier toutes les lampes de la salle » : celles posées dedans, et celles que la mauvaise salle commandait. */
     public static int detect(Level level, BlockPos pc) {
         int n = 0;
-        var room = inside(level, pc);
-        for (LampBlockEntity l : lamps(level, pc)) if (l.cinema == null && (l.style().strip() || room.contains(l.getBlockPos().asLong()))) {
-            link(level, pc, l);
+        for (LampBlockEntity l : lamps(level, pc)) {
+            BlockPos to = Room.wanted(level, pc, l);
+            if (to == null) continue;
+            link(level, to, l);
             n++;
         }
         return n;
-    }
-
-    /**
-     * Cases d'air de la salle, de proche en proche depuis son écran, ses enceintes et ses rubans (l'ordinateur peut être dans une cabine).
-     * Une porte arrête la recherche ; un départ dehors ou dans une pièce ouverte ne compte pas.
-     */
-    private static LongSet inside(Level level, BlockPos pc) {
-        List<BlockPos> starts = new ArrayList<>(Room.parts(level, pc));
-        for (LampBlockEntity l : lamps(level, pc)) if (pc.equals(l.cinema)) starts.add(l.getBlockPos());
-        if (starts.isEmpty()) starts.add(pc);
-        LongSet room = new LongOpenHashSet(), tried = new LongOpenHashSet();
-        for (BlockPos p : starts) {
-            if (tried.contains(p.asLong())) continue;
-            LongSet seen = flood(level, pc, p);
-            tried.addAll(seen);
-            if (seen.size() < MAX_CELLS) room.addAll(seen);
-        }
-        return room;
-    }
-
-    private static final int MAX_CELLS = 60_000;
-
-    /** Cases d'air reliées à celle-ci ; au moins MAX_CELLS si la pièce n'est pas fermée. */
-    private static LongSet flood(Level level, BlockPos pc, BlockPos start) {
-        LongSet seen = new LongOpenHashSet();
-        var queue = new java.util.ArrayDeque<BlockPos>(List.of(start));
-        seen.add(start.asLong());
-        while (!queue.isEmpty() && seen.size() < MAX_CELLS) {
-            BlockPos p = queue.poll();
-            for (Direction d : Direction.values()) {
-                BlockPos o = p.relative(d);
-                // Hors de portée de l'ordinateur : bord de la recherche, sans plus.
-                if (!Room.near(pc, o) || seen.contains(o.asLong()) || !level.isLoaded(o)) continue;
-                BlockState s = level.getBlockState(o);
-                if (CableBlock.wall(s, level, o) || s.hasProperty(BlockStateProperties.OPEN)) continue;
-                seen.add(o.asLong());
-                queue.add(o);
-            }
-        }
-        return seen;
     }
 
     /** Demande du logiciel de gestion, déjà autorisée. Faux si elle ne concerne pas un de nos luminaires. */
@@ -160,12 +93,20 @@ public final class Cinema {
             }
             case "dname" -> t.putString("name", j.get("v").getAsString());
             case "light" -> {
-                for (LampBlockEntity l : lamp.run()) l.zone = Math.max(0, Math.min(1, j.get("z").getAsInt()));
-                if (pc.equals(lamp.cinema)) Room.follow(level, pc, lamp.run());
-                t.putInt("bri", j.get("t").getAsInt());
-                int rgb = j.get("rgb").getAsInt() & 0xFFFFFF, k = Bulb.kelvin(rgb);
-                // La page renvoie toujours la couleur, même quand on ne touche qu'à l'intensité.
-                if (rgb != lamp.color()) t.putInt(k > 0 ? "k" : "rgb", k > 0 ? k : rgb);
+                // Réglage d'un groupe : seul ce qui change est envoyé.
+                if (j.has("z")) {
+                    for (LampBlockEntity l : lamp.run()) {
+                        l.zone = Math.max(0, Math.min(Room.GROUPS - 1, j.get("z").getAsInt()));
+                        l.refresh();
+                    }
+                    if (pc.equals(lamp.cinema)) Room.follow(level, pc, lamp.run());
+                }
+                if (j.has("t")) t.putInt("bri", j.get("t").getAsInt());
+                if (j.has("rgb")) {
+                    int rgb = j.get("rgb").getAsInt() & 0xFFFFFF, k = Bulb.kelvin(rgb);
+                    // Pour une seule lampe, la page renvoie toujours la couleur, même quand on ne touche qu'à l'intensité.
+                    if (rgb != lamp.color()) t.putInt(k > 0 ? "k" : "rgb", k > 0 ? k : rgb);
+                }
             }
             default -> {}
         }
@@ -175,7 +116,7 @@ public final class Cinema {
 
     // ---------------------------------------------------------------- logiciel de gestion, côté joueur
 
-    /** Ajoute nos luminaires à la liste « Lampes » : ceux de la salle, et les quarante plus proches parmi les autres. */
+    /** Ajoute nos luminaires à la liste « Lampes » : ceux de la salle, et les quarante plus proches hors de toute salle. Jamais ceux d'une autre. */
     public static void list(Iterable<LampBlockEntity> loaded, BlockPos pc, JsonArray lights) {
         List<LampBlockEntity> all = new ArrayList<>();
         for (LampBlockEntity l : loaded) if (!l.isRemoved() && Room.near(pc, l.getBlockPos()) && l.first()) all.add(l);
@@ -183,8 +124,8 @@ public final class Cinema {
         all.sort(Comparator.comparingDouble((LampBlockEntity l) -> l.getBlockPos().distSqr(pc)).thenComparingLong(l -> l.getBlockPos().asLong()));
         int free = 0;
         for (LampBlockEntity l : all) {
-            boolean in = pc.equals(l.cinema);
-            if (!in && ++free > 40) continue;
+            int place = Room.place(l, pc);
+            if (place == Room.ELSEWHERE || place == Room.AWAY && ++free > 40) continue;
             BlockPos p = l.getBlockPos();
             String name = l.name.isEmpty() ? l.getBlockState().getBlock().getName().getString() : l.name;
             if (l.bulb == Bulb.NONE) name += " · sans ampoule";
@@ -192,8 +133,9 @@ public final class Cinema {
             JsonObject o = new JsonObject();
             o.addProperty("d", Long.toString(p.asLong()));
             o.addProperty("at", p.getX() + ", " + p.getY() + ", " + p.getZ());
-            o.addProperty("in", in);
-            o.addProperty("other", l.cinema != null && !in);
+            o.addProperty("in", pc.equals(l.cinema));
+            o.addProperty("out", place == Room.AWAY);
+            o.addProperty("other", Room.other(pc, l.cinema));
             o.addProperty("k", "LAMP");
             o.addProperty("z", l.zone);
             o.addProperty("t", l.bulb.smart ? l.bri : 100);
@@ -224,21 +166,27 @@ public final class Cinema {
             return Math.abs(p.getX() - pc.getX()) <= r && Math.abs(p.getZ() - pc.getZ()) <= r && Math.abs(p.getY() - pc.getY()) <= com.cinematv.cinema.CinemaServer.RANGE_Y;
         }
 
-        static BlockPos nearest(Level level, BlockPos p) {
-            return com.cinematv.cinema.CinemaServer.around(level, p).stream().filter(b -> of(b) != null).map(BlockEntity::getBlockPos).min(Comparator.comparingDouble(b -> b.distSqr(p))).orElse(null);
-        }
+        static final int GROUPS = com.cinematv.cinema.CinemaRoom.GROUPS, AWAY = 1, ELSEWHERE = 2;
 
-        /** Écrans, enceintes et équipements déjà reliés à la salle. */
-        static List<BlockPos> parts(Level level, BlockPos pc) {
-            return com.cinematv.cinema.CinemaServer.around(level, pc).stream().filter(b -> pc.equals(com.cinematv.cinema.CinemaServer.linked(b))).map(BlockEntity::getBlockPos).toList();
-        }
+        static BlockPos at(Level level, BlockPos p, boolean hall) { return com.cinematv.cinema.CinemaServer.roomAt(level, p, hall); }
+
+        /** Salle que devrait avoir la lampe, ou null si rien ne change. */
+        static BlockPos wanted(Level level, BlockPos pc, LampBlockEntity l) { return com.cinematv.cinema.CinemaServer.wanted(level, pc, l.getBlockPos(), l.cinema); }
+
+        // Côté joueur seulement
+        static int place(LampBlockEntity l, BlockPos pc) { return com.cinematv.client.gui.CinemaScreen.place(l.getLevel(), pc, l.getBlockPos(), l.cinema); }
+
+        static String other(BlockPos pc, BlockPos cinema) { return com.cinematv.client.gui.CinemaScreen.other(pc, cinema); }
 
         static void follow(Level level, BlockPos pc, List<LampBlockEntity> lamps) {
             var r = of(level.getBlockEntity(pc));
             if (r == null) return;
             // Même arrivée que le fondu de la salle : la lampe ne reçoit qu'un ordre par étape.
             int left = (int) Math.max(4, (r.fadeAt + r.fadeMs - System.currentTimeMillis()) / 50);
-            for (LampBlockEntity l : lamps) if (pc.equals(l.cinema)) l.follow(r.to[l.zone] / 100F, left);
+            for (LampBlockEntity l : lamps) if (pc.equals(l.cinema)) {
+                l.zone = r.group(l.zone); // son groupe a pu être supprimé
+                l.follow(r.to[l.zone] / 100F, left);
+            }
         }
 
         static void convert(ServerLevel level, BlockPos pos, BlockState s, LampStyle style) {

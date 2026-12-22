@@ -23,5 +23,6 @@
     "java": ">=17",
     "create": ">=6.0.0"
   },
+  "breaks": { "lapapeterie_qualityoflife": "<2.11.0" },
   "suggests": { "refurbished_furniture": "*", "lapapeterie_qualityoflife": "*" }
 }

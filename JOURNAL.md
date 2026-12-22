@@ -2,6 +2,14 @@
 
 Entrées les plus récentes en haut. Voir `CLAUDE.md` : lire après chaque pull, compléter après chaque push.
 
+## 22/12/2026 - Version 1.2.0 (Bready, avec Claude) : salles de cinéma
+
+- **À installer avec Quality of Life 2.11.0**, serveur et joueurs en même temps (`breaks` dans les deux mods).
+- Toute lampe posée dans une salle, devant l'écran, la rejoint ; avant, seulement les rubans. La recherche de pièce est maintenant celle de Quality of Life (`CinemaZone`) : la nôtre est supprimée.
+- La régie ne montre plus les lampes d'une autre salle. Groupes de lumières de la régie pris en charge (`zone` de 0 à 7).
+- Les quatre lampes de cinéma de Quality of Life reviennent dans l'inventaire créatif et les recettes (demandé par Bready). La mallette les convertit toujours.
+- Vérifié sur un serveur d'essai avec Quality of Life. **Non testé en jeu.**
+
 ## 22/12/2026 - Version 1.1.0 (Bready, avec Claude) : Electricity réécrit pour Fabric
 
 - Nouveau projet autonome dans `fabric/` (voir `fabric/README.md`). Le code Forge de la racine reste en 0.2.2 et n'est plus développé.

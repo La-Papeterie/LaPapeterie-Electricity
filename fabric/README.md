@@ -56,8 +56,8 @@ La couleur teinte vraiment les murs, sans les traverser. Elle est calculée sur 
 ## Cinéma et boîte de nuit (Quality of Life)
 
 - Nos luminaires suivent la régie : fondu au noir au début du film, pause, générique. Ils restent alimentés par le réseau et gardent leur couleur.
-- Les relier : cases de la liste « Lampes » du logiciel de gestion, bouton « Relier les appareils proches » (rubans, et lampes de la même pièce fermée), ou mallette : Maj + clic sur l'ordinateur, puis sur les lampes.
-- Les quatre anciennes lampes de cinéma ne se fabriquent plus. Celles déjà posées marchent toujours ; un clic de mallette les remplace par les nôtres, avec leur salle, leur zone et leur couleur. Il reste à les câbler.
+- Une lampe posée dans une salle, devant l'écran, la rejoint toute seule. Pour celles déjà posées : bouton « Relier toutes les lampes de la salle » du logiciel de gestion, ou mallette : Maj + clic sur l'ordinateur, puis sur les lampes.
+- Les quatre lampes de cinéma de Quality of Life restent disponibles, sans câble. Un clic de mallette les remplace par les nôtres, avec leur salle, leur groupe et leur couleur. Il reste à les câbler.
 - Lasers, lyres, projecteurs, boules à facettes, stroboscopes, néons et dalles colorent les surfaces qu'ils touchent, en rythme. Tout se fait ici par mixins (`compat/mixin`), sans toucher à Quality of Life.
 - Les blocs lumineux des autres mods de la suite ont une couleur fixe : `client/FixedLights`. Immersive Vehicles a son propre éclairage, laissé tel quel.
 
