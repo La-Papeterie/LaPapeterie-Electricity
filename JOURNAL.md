@@ -2,6 +2,10 @@
 
 Entrées les plus récentes en haut. Voir `CLAUDE.md` : lire après chaque pull, compléter après chaque push.
 
+## 23/12/2026 - Fusion dans Quality of Life 2.14.0 (Bready, avec Claude)
+
+- Le code est dans le module `electricity/` de `LaPapeterie-QualityOfLife` (version 1.3.0). **Ne plus rien développer ici.** Mêmes identifiants : les mondes sont conservés. L'ancien jar est à retirer.
+
 ## 22/12/2026 - Version 1.2.0 (Bready, avec Claude) : salles de cinéma
 
 - **À installer avec Quality of Life 2.11.0**, serveur et joueurs en même temps (`breaks` dans les deux mods).

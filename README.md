@@ -14,7 +14,9 @@
 
 ---
 
-> **Version active : Fabric 1.20.1, dans [`fabric/`](fabric/README.md).** Installation 230 V, tableau, interrupteurs, prises, éclairage connecté et appli du téléphone. La version Forge décrite ci-dessous n'est plus développée.
+> **Ce mod fait maintenant partie de [Quality of Life](https://github.com/La-Papeterie/LaPapeterie-QualityOfLife/releases/latest), depuis sa version 2.14.0.** Ce dépôt ne sert plus : retirer l'ancien jar Electricity du dossier mods. Les blocs et les mondes sont conservés.
+
+> Dernière version séparée : Fabric 1.20.1, dans [`fabric/`](fabric/README.md). Installation 230 V, tableau, interrupteurs, prises, éclairage connecté et appli du téléphone. La version Forge décrite ci-dessous n'est plus développée.
 
 ## Sommaire
 
